@@ -396,8 +396,10 @@ number:
       name: "020: Timeout"
     max_move_distance_gate:
       name: "030: Max move distance gate"
+      device_class: ""
     max_still_distance_gate:
       name: "040: Max still distance gate"
+      device_class: ""
 
     g0:
       move_threshold:
