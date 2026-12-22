@@ -34,7 +34,7 @@ substitutions:
 
 packages:
   presence:
-    url: https://github.com/adman234/presense-sensor
+    url: https://github.com/adman234/akamatis-ld2410-esphome
     ref: main
     files: [presence-sensor.yaml]
     refresh: 0s
@@ -175,7 +175,7 @@ substitutions:
   name: "akamatis-test"
   friendly_name: "Akamatis Test"
 packages:
-  presence: !include C:/path/to/presense-sensor/presence-sensor.yaml
+  presence: !include C:/path/to/akamatis-ld2410-esphome/presence-sensor.yaml
 ```
 
 Then run `esphome config scratch.yaml`, next to a dummy `secrets.yaml`. Also run
