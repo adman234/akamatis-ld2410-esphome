@@ -23,7 +23,7 @@ substitutions:
 
 packages:
   presence:
-    url: https://github.com/adman234/presense-sensor
+    url: https://github.com/adman234/akamatis-ld2410-esphome
     # Pin to a tag or commit SHA to freeze a sensor on a known-good version;
     # `main` means every compile picks up the latest body.
     ref: main
