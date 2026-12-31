@@ -97,6 +97,18 @@ globals:
     restore_value: no
     initial_value: "0"
 
+  # When the radar last sent anything (millis), and how many checks in a row it
+  # has been silent. Used by the radar watchdog below.
+  - id: radar_last_rx
+    type: uint32_t
+    restore_value: no
+    initial_value: "0"
+
+  - id: radar_silent_checks
+    type: int
+    restore_value: no
+    initial_value: "0"
+
   - id: max_move
     type: int[9]
     restore_value: no
@@ -112,6 +124,14 @@ uart:
   baud_rate: 256000
   parity: NONE
   stop_bits: 1
+  # Only notes the time of the last data from the radar, for the watchdog. The
+  # detection_distance sensor cannot show that: it keeps its last value when the
+  # radar stops, and does not update while the distance stays the same.
+  debug:
+    direction: RX
+    dummy_receiver: false
+    sequence:
+      - lambda: id(radar_last_rx) = millis();
 
 ld2410:
   uart_id: uart_bus
@@ -208,18 +228,39 @@ interval:
                   id(finish_calibration).execute();
                 }
 
-  # Forcefully factory reset the radar if it outputs 'unknown' values
-  # for more than 5 minutes.
+  # Radar watchdog. Acts when the radar has sent nothing for over a minute, or no
+  # usable reading since boot. It restarts the radar first, which keeps its
+  # tuning. If that did not help by the next check, it restarts the ESP32. It
+  # never factory resets the radar: that would erase the calibration.
+  #
+  # startup_delay matters: without it ESPHome runs an interval for the first time
+  # within seconds of boot, before the radar has sent its first reading.
   - interval: 5min
+    startup_delay: 5min
     then:
-      - lambda: |-
-          if (isnan(id(detection_distance).state)) {
-            ESP_LOGE("ld2410", "Radar sensor is not responding, executing factory reset: ...");
-            id(ld2410_comp).factory_reset();
-            delay(2000);
-            ESP_LOGW("esp32", "Restarting the device: ...");
-            id(restart_esp32).press();
-          }
+      - if:
+          condition:
+            lambda: |-
+              return isnan(id(detection_distance).state) ||
+                     millis() - id(radar_last_rx) > 60000;
+          then:
+            - lambda: id(radar_silent_checks)++;
+            - if:
+                condition:
+                  lambda: return id(radar_silent_checks) == 1;
+                then:
+                  - logger.log:
+                      level: ERROR
+                      format: "Radar sensor is not responding, restarting the radar"
+                  - lambda: id(ld2410_comp).restart_and_read_all_info();
+                else:
+                  - logger.log:
+                      level: ERROR
+                      format: "Radar sensor is still not responding, restarting the ESP32"
+                  - delay: 1s
+                  - button.press: restart_esp32
+          else:
+            - lambda: id(radar_silent_checks) = 0;
 
   # Engineering Mode should not be left enabled for extended periods,
   # as it can overload the UART bus and cause the radar to stop outputting data.

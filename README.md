@@ -135,8 +135,9 @@ reset** before calibrating.
 
 ### Watchdogs
 
-- **Every 5 min:** if `Detection Distance` is unknown (the radar has stopped
-  talking), the radar is factory-reset and the ESP32 restarts.
+- **Every 5 min, starting 5 min after boot:** if the radar has sent nothing for
+  over a minute, or no reading since boot, the radar is restarted. If it is
+  still silent at the next check, the ESP32 restarts. The tuning is kept.
 - **Every 60 min:** engineering mode is switched off, unless a calibration is
   running. Left on, it can flood the UART and stall the radar.
 
@@ -146,10 +147,12 @@ reset** before calibrating.
 
 1. **A push to `main` reaches every sensor on its next flash.** Validate before
    pushing, or pin sensors to a tag.
-2. **The radar watchdog calls `factory_reset()`,** which wipes the radar's gate
-   thresholds, not just the ESP32 state. If a sensor keeps losing its tuning,
-   check the logs for `Radar sensor is not responding`. Re-run calibration after
-   a watchdog reset.
+2. **Older versions could wipe a sensor's tuning at boot.** Their radar watchdog
+   also ran within seconds of every restart and called `factory_reset()` if the
+   radar had not reported yet. Flash the current version, then re-run the
+   calibration on any sensor that lost its tuning. If a radar stays silent (look
+   for `Radar sensor is not responding` in the logs), check its wiring, or use
+   **03: Radar - Factory reset** by hand.
 3. **`esphome-custom` is not pinned.** A change upstream in Akamatis' component
    is picked up on the next compile. Add a `ref:` under `external_components`
    if that becomes a problem.
